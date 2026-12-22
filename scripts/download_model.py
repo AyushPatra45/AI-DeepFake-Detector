@@ -16,6 +16,7 @@ EXPECTED_SHA256 = "c5c2002b5ef6c7ee0c542d7d203e16386dc641b685859d8a58ac883b52c8e
 def download(destination: Path) -> str:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".part")
+    digest = hashlib.sha256()
     request = urllib.request.Request(MODEL_URL, headers={"User-Agent": "AI-Forensics/0.1"})
     try:
         with (
@@ -23,22 +24,18 @@ def download(destination: Path) -> str:
             temporary.open("wb") as output,
         ):
             while chunk := response.read(1024 * 1024):
+                digest.update(chunk)
                 output.write(chunk)
+        checksum = digest.hexdigest()
+        if checksum != EXPECTED_SHA256:
+            raise ValueError(
+                f"Checkpoint checksum mismatch: expected {EXPECTED_SHA256}, received {checksum}"
+            )
         temporary.replace(destination)
     except Exception:
         temporary.unlink(missing_ok=True)
         raise
 
-    digest = hashlib.sha256()
-    with destination.open("rb") as model_file:
-        while chunk := model_file.read(1024 * 1024):
-            digest.update(chunk)
-    checksum = digest.hexdigest()
-    if checksum != EXPECTED_SHA256:
-        destination.unlink(missing_ok=True)
-        raise ValueError(
-            f"Checkpoint checksum mismatch: expected {EXPECTED_SHA256}, received {checksum}"
-        )
     return checksum
 
 

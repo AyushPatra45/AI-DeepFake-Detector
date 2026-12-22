@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import math
 from collections import defaultdict
@@ -12,11 +11,13 @@ from pathlib import Path, PurePosixPath
 
 import cv2
 
+from evaluation.deepfake.catalog import sha256_file
 from evaluation.deepfake.metrics import binary_metrics
 
 MANIPULATIONS = ("Deepfakes", "Face2Face", "FaceSwap", "NeuralTextures")
 METADATA_FIELDS = ("path", "label", "identity_ids", "source_group", "manipulation")
 AGGREGATIONS = ("mean", "top20", "softmax")
+SPLIT_SHA256 = "886f5a0da623c25820692e0d8dc33d197ddb1db527a7f1cfcb9bcbca60fe4f40"
 
 
 @dataclass(frozen=True)
@@ -26,14 +27,6 @@ class VideoRecord:
     identity_ids: tuple[str, ...]
     source_group: str
     manipulation: str
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        while chunk := source.read(1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def fixed_frame_indexes(frame_count: int) -> tuple[int, ...]:
@@ -47,6 +40,8 @@ def fixed_frame_indexes(frame_count: int) -> tuple[int, ...]:
 
 
 def read_official_pairs(path: Path) -> list[tuple[str, str]]:
+    if sha256_file(path) != SPLIT_SHA256:
+        raise ValueError("The split does not match the frozen official test.json")
     raw_pairs = json.loads(path.read_text(encoding="utf-8"))
     pairs = [tuple(str(item) for item in pair) for pair in raw_pairs]
     if len(pairs) != 70 or any(len(pair) != 2 for pair in pairs):
@@ -121,8 +116,9 @@ def video_level_metrics(rows: list[dict[str, object]], *, threshold: float) -> d
     for row in rows:
         sample_path = PurePosixPath(str(row["path"]))
         parent = sample_path.parent.as_posix()
-        video_key = sample_path.as_posix() if parent == "." else parent
-        grouped[video_key].append(row)
+        if parent == ".":
+            raise ValueError("Video aggregation requires a directory per video")
+        grouped[parent].append(row)
 
     output: dict[str, object] = {}
     for method in AGGREGATIONS:
@@ -210,7 +206,9 @@ def _extract_record(
     output_directory = frame_root / record.manipulation / stem
     rows: list[dict[str, str]] = []
     for frame_index in indexes:
-        capture.set(cv2.CAP_PROP_POS_FRAMES, frame_index)
+        if not capture.set(cv2.CAP_PROP_POS_FRAMES, frame_index):
+            plan["failures"].append(f"seek_error:{frame_index}")
+            continue
         ok, image = capture.read()
         if not ok or image is None:
             plan["failures"].append(f"decode_error:{frame_index}")

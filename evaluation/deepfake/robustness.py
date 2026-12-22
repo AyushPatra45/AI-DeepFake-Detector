@@ -8,7 +8,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from evaluation.deepfake.catalog import CatalogRecord, read_catalog
+from evaluation.deepfake.catalog import CatalogRecord, read_catalog, safe_media_path, sha256_file
 
 CONDITIONS = (
     "jpeg-q95",
@@ -76,20 +76,33 @@ def _metadata_row(record: CatalogRecord, path: str) -> dict[str, str | int]:
 def generate_condition(
     *, catalog_path: Path, data_root: Path, output_root: Path, condition: str, seed: int
 ) -> tuple[Path, int]:
+    if condition not in CONDITIONS:
+        raise ValueError(f"Unsupported robustness condition: {condition}")
     records = read_catalog(catalog_path)
+    if not records:
+        raise ValueError("Empty catalog")
     condition_root = output_root / condition
     metadata_path = output_root / f"{condition}-metadata.csv"
+    if condition_root.resolve().is_relative_to(data_root.resolve()):
+        raise ValueError("Write robustness conditions outside the source frames")
     rows = []
+    destinations = set()
     for record in records:
-        source = data_root / Path(record.path)
+        source = safe_media_path(data_root, record.path)
+        if not source.is_file() or sha256_file(source) != record.sha256:
+            raise ValueError("Missing or changed source frame; restore the frozen catalog inputs")
         image = cv2.imread(str(source), cv2.IMREAD_COLOR)
         if image is None:
-            continue
+            raise ValueError("Unreadable source frame; refusing to produce a partial condition")
         transformed = transform_image(
             image, condition=condition, sample_id=record.sample_id, seed=seed
         )
-        relative_path = Path(record.manipulation) / f"{record.sample_id}.png"
-        destination = condition_root / relative_path
+        # Keep each video's directory: it is the aggregation key, not the manipulation.
+        relative_path = Path(record.path).with_suffix(".png")
+        destination = safe_media_path(condition_root, relative_path.as_posix())
+        if destination in destinations:
+            raise ValueError("Duplicate robustness output path")
+        destinations.add(destination)
         destination.parent.mkdir(parents=True, exist_ok=True)
         if not cv2.imwrite(str(destination), transformed):
             raise OSError(f"Could not write transformed image: {destination}")

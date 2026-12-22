@@ -3,7 +3,7 @@ from __future__ import annotations
 import csv
 import hashlib
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 CATALOG_FIELDS = (
     "sample_id",
@@ -65,6 +65,16 @@ def sha256_file(path: Path) -> str:
         while chunk := source.read(1024 * 1024):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def safe_media_path(root: Path, relative: str) -> Path:
+    if Path(relative).is_absolute() or PureWindowsPath(relative).anchor:
+        raise ValueError("Manifest path must be relative")
+    root = root.resolve()
+    path = (root / relative).resolve()
+    if not path.is_relative_to(root) or ".." in PureWindowsPath(relative).parts:
+        raise ValueError("Manifest path escapes the data root")
+    return path
 
 
 def build_catalog(

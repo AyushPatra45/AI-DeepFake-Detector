@@ -125,7 +125,9 @@ python evaluation/usability/study.py summarize evaluation/usability/generated/st
 The validator accepts task outcomes `success`, `assisted`, `failed`, or `not_run`.
 It rejects unexpected participant fields to discourage storing names or other personal
 data. A summary is marked `publishable: true` only when all five task sets and rating
-sets are complete. Generated study records are excluded from Git.
+sets are complete. Generated study records are excluded from Git. The summary omits
+free-text responses. Keep the original record private and do not reinitialize it.
+Use only aggregate task counts and ratings after checking that the sessions were real.
 
 | Participant | Upload | Interpret result | Visual evidence | History | Report | Notes |
 | --- | --- | --- | --- | --- | --- | --- |

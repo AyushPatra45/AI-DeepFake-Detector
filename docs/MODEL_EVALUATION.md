@@ -36,6 +36,27 @@ aggregate reviewed evidence is documented here.
 
 ### Frozen private commands
 
+**Already have the frozen catalog and frames?** On the authorized computer, use
+the original unmodified `catalog.csv` and its `frames/` next to each other outside
+the checkout. With the pinned model installed and the environment activated:
+
+```bash
+python -m evaluation.deepfake.p03 --private-root "/path/to/private-folder"
+```
+
+Use `--baseline-only` for the initial run. Repeating the full command skips completed
+conditions with matching provenance. Use a new results directory (move the old
+`p03-results` aside) when changing code or inputs. Keep the same revision throughout.
+Only one transformed copy is held on disk at a time. A missing or changed source
+stops robustness generation rather than silently shrinking the comparison group.
+Review only `p03-results/<condition>/aggregate.json` for sharing; leave catalogs,
+per-frame predictions, raw reports and media on the authorized machine. If a
+previous run exists, review its aggregate baseline first. Regenerate robustness
+outputs made with the old flat directory layout: those video groupings are invalid.
+
+The steps below are the separate preparation and baseline commands, not an
+additional split or a requirement to download the dataset again.
+
 The official script help was inspected before transfer. Its `all` choice was not used
 because it includes excluded releases. The private transfer selected each approved
 family separately from EU2, and retained a SHA-256 inventory. Paths below are
@@ -59,6 +80,7 @@ python -m evaluation.deepfake.prepare_dataset \
   --output <PRIVATE_ROOT>/catalog.csv
 
 python -m evaluation.deepfake.evaluate \
+  --group-by-video \
   --manifest <PRIVATE_ROOT>/catalog.csv \
   --data-root <PRIVATE_ROOT>/frames \
   --checkpoint <PRIVATE_ROOT>/models/dual_stream_calibrated.pth \
@@ -108,8 +130,8 @@ or reproduced the provider's training process.
 | Private catalog SHA-256 | `1986cb3c62dd7da1068f1e391a4ad0b8c9fea3eb4bbe8ec5656bf539c9f806cc` |
 | Checkpoint revision | `db138ed0a70e96b087c155912cc1d306d9a97eec` |
 | Checkpoint SHA-256 | `c5c2002b5ef6c7ee0c542d7d203e16386dc641b685859d8a58ac883b52c8e4c9` |
-| Baseline metrics | Running; no metric is claimed until the private run completes |
-| Robustness metrics | Not started; baseline must complete first |
+| Baseline metrics | Awaiting verified private run results |
+| Robustness metrics | Awaiting verified baseline and condition results |
 
 ## Status and scope
 

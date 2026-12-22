@@ -6,17 +6,23 @@ import importlib.metadata
 import json
 import platform
 import subprocess
+import sys
 import time
 from collections import Counter
-from pathlib import Path, PurePosixPath, PureWindowsPath
+from pathlib import Path
 
 import cv2
-from app.deepfake.face import FaceCropper
-from app.deepfake.runtime import ModelRuntime, load_runtime
 
-from evaluation.deepfake.catalog import CatalogRecord, read_catalog, sha256_file
+from evaluation.deepfake.catalog import CatalogRecord, read_catalog, safe_media_path, sha256_file
 from evaluation.deepfake.metrics import binary_metrics
 from evaluation.deepfake.video_metrics import video_level_metrics
+
+BACKEND_ROOT = Path(__file__).resolve().parents[2] / "backend"
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
+
+from app.deepfake.face import FaceCropper  # noqa: E402
+from app.deepfake.runtime import ModelRuntime, load_runtime  # noqa: E402
 
 PREDICTION_FIELDS = (
     "sample_id",
@@ -48,23 +54,6 @@ def _package_version(name: str) -> str:
         return "not-installed"
 
 
-def _safe_media_path(data_root: Path, relative_value: str) -> Path:
-    relative_path = Path(relative_value)
-    if (
-        relative_path.is_absolute()
-        or PurePosixPath(relative_value).is_absolute()
-        or bool(PureWindowsPath(relative_value).anchor)
-    ):
-        raise ValueError(f"Manifest path must be relative: {relative_value!r}")
-    data_root = data_root.resolve()
-    media_path = (data_root / relative_path).resolve()
-    try:
-        media_path.relative_to(data_root)
-    except ValueError as error:
-        raise ValueError(f"Manifest path escapes the data root: {relative_value!r}") from error
-    return media_path
-
-
 def _predict_records(
     records: list[CatalogRecord],
     *,
@@ -85,7 +74,7 @@ def _predict_records(
             return
         scores = runtime.predict(pending_faces, batch_size=batch_size)
         for row_index, score in zip(pending_indexes, scores, strict=True):
-            rows[row_index]["score"] = round(score, 8)
+            rows[row_index]["score"] = score
             rows[row_index]["prediction"] = int(score >= threshold)
             rows[row_index]["status"] = "evaluated"
         pending_faces.clear()
@@ -104,7 +93,10 @@ def _predict_records(
             "source_group": record.source_group,
         }
         rows.append(row)
-        image = cv2.imread(str(_safe_media_path(data_root, record.path)), cv2.IMREAD_COLOR)
+        source = safe_media_path(data_root, record.path)
+        if source.is_file() and sha256_file(source) != record.sha256:
+            raise ValueError("Source frame checksum mismatch; restore the frozen inputs")
+        image = cv2.imread(str(source), cv2.IMREAD_COLOR)
         if image is None:
             continue
         face = cropper.crop_largest(image)
@@ -131,6 +123,7 @@ def evaluate_manifest(
     batch_size: int = 4,
     threshold_override: float | None = None,
     progress_every: int = 0,
+    group_by_video: bool = False,
 ) -> dict[str, object]:
     if image_size <= 0 or batch_size <= 0 or progress_every < 0:
         raise ValueError(
@@ -181,7 +174,6 @@ def evaluate_manifest(
             "calibration_temperature": runtime.temperature,
         },
         "dataset": {
-            "manifest": str(manifest_path),
             "manifest_sha256": sha256_file(manifest_path),
             "catalog_samples": len(records),
             "evaluated_samples": len(evaluated),
@@ -215,7 +207,6 @@ def evaluate_manifest(
         },
         "metrics": binary_metrics(labels, scores, threshold=threshold),
         "metrics_by_manipulation": manipulation_metrics,
-        "video_level": video_level_metrics(rows, threshold=threshold),
         "runtime": {
             "model_load_seconds": model_load_seconds,
             "prediction_seconds": prediction_seconds,
@@ -226,6 +217,8 @@ def evaluate_manifest(
         },
     }
 
+    if group_by_video:
+        results["video_level"] = video_level_metrics(rows, threshold=threshold)
     output_dir.mkdir(parents=True, exist_ok=True)
     with (output_dir / "predictions.csv").open(
         "w", newline="", encoding="utf-8"
@@ -263,6 +256,9 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--threshold", type=float)
     parser.add_argument("--progress-every", type=int, default=100)
+    parser.add_argument(
+        "--group-by-video", action="store_true", help="One directory per source video (P-03)"
+    )
     args = parser.parse_args()
 
     results = evaluate_manifest(
@@ -274,6 +270,7 @@ def main() -> None:
         batch_size=args.batch_size,
         threshold_override=args.threshold,
         progress_every=args.progress_every,
+        group_by_video=args.group_by_video,
     )
     print(json.dumps(results, indent=2, sort_keys=True))
 

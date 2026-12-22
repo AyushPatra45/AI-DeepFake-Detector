@@ -1,9 +1,8 @@
-# Completion handoff - 24 September 2026
+# Completion handoff
 
 ## Implemented in codex/forensics-completion-fixes
 
-Implemented by Ayush with Codex assistance. These changes are not attributed to
-Palak or Ayana and are not marked merged until reviewed on GitHub.
+Implemented by Ayush with Codex assistance and merged through PR #13.
 
 - Preserve face-model percentages when no origin marker is detected.
 - Show ELA measurements, LSB extraction, and origin evidence independently.
@@ -46,8 +45,17 @@ benchmark and forensic evaluation tooling they implemented.
    OS, Python version, commit, test outcome, and upload/export outcome.
    GitHub CI is separate evidence, not a second-machine app walkthrough.
 
-Handoff branch verification: 107 Python tests, seven frontend tests, and Ruff
-passed. The study record is blank; no benchmark or participant outcome is claimed.
+Run `python -m scripts.verify_install` from a fresh checkout after the README install.
+It checks the app in-process with temporary storage, clean and edited controls,
+exact LSB recovery, a five-minute synthetic video (300 samples), history and both
+report endpoints. These controls do not test real face accuracy. Also use the
+browser on the second computer to open the reports. Record the printed revision
+and OS, and test a real photo you have permission to use without sharing it.
+
+The frozen benchmark and five-participant study are independent. A separate
+approved dataset or family known to be outside training is needed for the
+cross-dataset requirement in [release acceptance](REQUIREMENTS.md). The official
+test split alone cannot establish this. No accuracy or participant outcome is claimed.
 
 ## Detection boundary
 

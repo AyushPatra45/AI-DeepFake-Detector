@@ -116,9 +116,10 @@ Use `python scripts/run_local.py --port 8010` to start searching at another port
 Run verification with:
 
 ```bash
-pytest
+python -m pytest
 ruff check backend evaluation scripts
 node --test frontend/results.test.cjs
+python -m scripts.verify_install
 ```
 
 Create the licence-safe ELA and LSB demonstration media with:
