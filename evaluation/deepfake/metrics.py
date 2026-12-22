@@ -75,11 +75,7 @@ def binary_metrics(
     precision = divide(true_positive, true_positive + false_positive)
     recall = divide(true_positive, true_positive + false_negative)
     specificity = divide(true_negative, true_negative + false_positive)
-    f1 = (
-        2 * precision * recall / (precision + recall)
-        if precision is not None and recall is not None and precision + recall
-        else None
-    )
+    f1 = divide(2 * true_positive, 2 * true_positive + false_positive + false_negative)
     return {
         "samples": len(labels),
         "threshold": threshold,

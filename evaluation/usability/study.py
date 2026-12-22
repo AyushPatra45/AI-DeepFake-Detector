@@ -63,8 +63,8 @@ def _validate_participant(participant: dict[str, Any]) -> list[str]:
     tasks = participant.get("tasks")
     if not isinstance(tasks, dict) or set(tasks) != set(TASKS):
         errors.append(f"{participant_id}: tasks must contain exactly {list(TASKS)}")
-    elif invalid := {value for value in tasks.values() if value not in TASK_STATUSES}:
-        errors.append(f"{participant_id}: invalid task statuses {sorted(invalid)}")
+    elif any(not isinstance(value, str) or value not in TASK_STATUSES for value in tasks.values()):
+        errors.append(f"{participant_id}: invalid task statuses")
 
     ratings = participant.get("ratings")
     if not isinstance(ratings, dict) or set(ratings) != set(RATINGS):
@@ -91,6 +91,8 @@ def _validate_participant(participant: dict[str, Any]) -> list[str]:
 
 def validate_study(study: dict[str, Any]) -> None:
     errors: list[str] = []
+    if not isinstance(study, dict) or set(study) != set(blank_study()):
+        raise ValueError("Unexpected study fields or missing required fields")
     if study.get("schema_version") != 1 or study.get("task") != "Y-03":
         errors.append("Unsupported usability study schema")
 
@@ -98,7 +100,7 @@ def validate_study(study: dict[str, Any]) -> None:
     if not isinstance(participants, list):
         errors.append("participants must be a list")
     else:
-        participant_ids = [participant.get("id") for participant in participants]
+        participant_ids = [p.get("id") for p in participants if isinstance(p, dict)]
         if participant_ids != list(PARTICIPANT_IDS):
             errors.append(f"participants must appear exactly as {list(PARTICIPANT_IDS)}")
         for participant in participants:
@@ -150,16 +152,6 @@ def summarize_study(study: dict[str, Any]) -> dict[str, Any]:
         "required_participants": len(PARTICIPANT_IDS),
         "task_results": task_results,
         "rating_results": rating_results,
-        "most_confusing": [
-            participant["most_confusing"]
-            for participant in completed
-            if participant["most_confusing"].strip()
-        ],
-        "recommended_changes": [
-            participant["recommended_change"]
-            for participant in completed
-            if participant["recommended_change"].strip()
-        ],
         "interpretation": (
             "All five anonymous participant records are complete. Results remain formative, "
             "not population-level evidence."
@@ -190,10 +182,18 @@ def main() -> None:
 
     args = parser.parse_args()
     if args.command == "init":
-        write_json(args.output, blank_study())
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with args.output.open("x", encoding="utf-8") as output:
+                json.dump(blank_study(), output, indent=2)
+                output.write("\n")
+        except FileExistsError:
+            parser.error("Study record already exists; existing observations were preserved")
         print(f"Created blank Y-03 study record: {args.output}")
         return
 
+    if args.output.exists() and args.input.samefile(args.output):
+        parser.error("The summary must not overwrite the study record")
     study = json.loads(args.input.read_text(encoding="utf-8"))
     summary = summarize_study(study)
     write_json(args.output, summary)

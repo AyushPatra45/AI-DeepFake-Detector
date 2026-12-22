@@ -1,8 +1,19 @@
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
-from evaluation.usability.study import blank_study, summarize_study, validate_study
+from evaluation.usability.study import blank_study, main, summarize_study, validate_study
+
+
+def test_record_cannot_be_overwritten(tmp_path: Path, monkeypatch) -> None:
+    record = tmp_path / "study.json"
+    record.write_text("existing")
+    for args in (["init", str(record)], ["summarize", str(record), "--output", str(record)]):
+        monkeypatch.setattr("sys.argv", ["study", *args])
+        with pytest.raises(SystemExit, match="2"):
+            main()
+        assert record.read_text() == "existing"
 
 
 def completed_study() -> dict:
@@ -42,7 +53,11 @@ def test_blank_study_is_anonymous_and_not_publishable() -> None:
 
 
 def test_completed_study_reports_task_counts_and_ratings() -> None:
-    summary = summarize_study(completed_study())
+    study = completed_study()
+    study["participants"][0]["most_confusing"] = "private text"
+    study["participants"][0]["recommended_change"] = "private improvement"
+    summary = summarize_study(study)
+    assert "private" not in str(summary)
 
     assert summary["completed_participants"] == 5
     assert summary["publishable"] is True
