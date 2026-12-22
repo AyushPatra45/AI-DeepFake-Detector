@@ -28,12 +28,12 @@ unchanged, so wider coverage is not a measured accuracy improvement. Optional
 diagnostic failures no longer discard model scores. The workspace now previews
 selected media, exposes metadata, and can search and filter its 100 most recent cases.
 
-Ayush owns the remaining execution. Palak and Ayana retain credit for the
-benchmark and forensic evaluation tooling they implemented.
+See [Validation guide](VALIDATION.md) for the current steps. Palak runs the
+benchmark privately. Ayush owns aggregate review and the two human checks.
+Palak and Ayana retain credit for the evaluation tooling they implemented.
 
-1. **P-03:** Obtain authorized access to the private frozen `catalog.csv` and its
-   corresponding frame directory, or obtain existing aggregate run outputs for
-   review. Follow [the approved protocol](MODEL_EVALUATION.md) without changing the
+1. **P-03:** Review the aggregate baseline and complete 12-report ZIP when available.
+   Follow [the approved protocol](MODEL_EVALUATION.md) without changing the
    split or tuning on it. The local checkpoint already matches the pinned digest.
    Keep private media, catalogs and per-sample results outside Git.
 2. **Y-03H:** Recruit five participants and record actual observations in the
@@ -71,7 +71,7 @@ capabilities of this prototype.
 
 ## Run and verify
 
-Local verification: 100 Python tests and seven Node frontend tests pass; Ruff
+PR #14 verification: 122 Python tests and seven Node frontend tests passed; Ruff
 and whitespace checks pass. A fresh server accepted a synthetic no-face image,
 verified its source hash, completed the available forensic modules and exported JSON
 and PDF successfully. The no-face skip was confirmed in the desktop browser.

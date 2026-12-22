@@ -51,7 +51,7 @@ react to ordinary compression and image-processing history, so a bright region i
 proof of manipulation. LSB statistics are also indicators unless a supported payload
 structure is recovered.
 
-Ayana's Y-01 and Y-02 tasks remain necessary: she must independently expand the
-controlled corpus, record extraction rates, evaluate false positives, and explain the
-results. Palak's P-03 dataset evaluation is separate and remains blocked until an
-approved facial deepfake dataset subset is available.
+Ayana's controlled Y-01 and Y-02 results and limits are recorded in
+[Forensics evaluation](FORENSICS_EVALUATION.md). Palak's P-03 face evaluation is
+separate. The [validation guide](VALIDATION.md) uses the marker control as a
+neutral sample for the human workflow checks.

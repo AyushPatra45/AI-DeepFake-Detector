@@ -70,6 +70,7 @@ presentations. See [Team Plan](docs/TEAM_PLAN.md) for the detailed split and han
 
 ## Documentation
 
+- [Usability sessions, second laptop and benchmark review](docs/VALIDATION.md)
 - [Project Plan](docs/PROJECT_PLAN.md)
 - [Requirements and Acceptance Criteria](docs/REQUIREMENTS.md)
 - [System Architecture](docs/ARCHITECTURE.md)

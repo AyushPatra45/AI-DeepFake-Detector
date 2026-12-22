@@ -10,20 +10,37 @@ from app.schemas import MediaType
 from PIL import Image
 
 
-def _write_test_video(path: Path) -> bool:
+def _write_test_video(path: Path, fps: float = 10.0, count: int = 20) -> bool:
     writer = cv2.VideoWriter(
         str(path),
         cv2.VideoWriter_fourcc(*"mp4v"),
-        10.0,
+        fps,
         (32, 24),
     )
     if not writer.isOpened():
         return False
-    for index in range(20):
-        frame = np.full((24, 32, 3), index * 10, dtype=np.uint8)
+    for index in range(count):
+        frame = np.full((24, 32, 3), index * 200 // count, dtype=np.uint8)
         writer.write(frame)
     writer.release()
     return True
+
+
+@pytest.mark.parametrize("fps", [5.0, 24.0, 29.97])
+@pytest.mark.parametrize("limit", [3, 10])
+def test_sampling_coverage_across_frame_rates(tmp_path: Path, fps: float, limit: int) -> None:
+    path = tmp_path / "control.mp4"
+    count = int(4 * fps)
+    if not _write_test_video(path, fps, count):
+        pytest.skip("MP4 encoder is unavailable in this OpenCV build")
+    result = sample_video(
+        path, MediaType.MP4, output_dir=tmp_path / "frames", interval_seconds=1, max_frames=limit
+    )
+    times = [frame.timestamp_seconds for frame in result.frames]
+    expected = [0, 2, 4] if limit == 3 else [0, 1, 2, 3]
+    assert times == pytest.approx(expected, abs=2 / fps)
+    assert len(set(frame.frame_index for frame in result.frames)) == len(expected)
+    assert bool(result.warnings) == (limit == 3)
 
 
 def test_video_sampling_preserves_timestamps_and_limit(tmp_path: Path) -> None:

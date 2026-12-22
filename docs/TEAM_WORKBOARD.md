@@ -34,15 +34,18 @@ assistance, verified in a live browser, and merged at commit `3e5276a`.
 
 | ID | Task | Owner | Status | Branch | Owned files or area | Updated | PR / evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-03 | Complete the frozen FaceForensics++ benchmark | Ayush | BLOCKED | `codex/final-validation-handoff` | Benchmark tooling and aggregate results only | 2026-11-14 | Palak prepared the frozen dataset and tooling; Ayush takes over execution. Needs authorized access to the private catalog and frames, or completed aggregate results. |
-| Y-03H | Conduct five real usability sessions | Ayush | BLOCKED | `codex/final-validation-handoff` | Private anonymous observations; aggregate documentation only | 2026-11-14 | Study tooling is ready; needs five real participants. |
-| A-05 | Verify a clean install on a second machine | Ayush | BLOCKED | `codex/final-validation-handoff` | Installation and smoke-test evidence | 2026-11-14 | Needs a second machine; GitHub runner verification is separate evidence. |
+| P-03 | Complete the frozen FaceForensics++ benchmark | Palak (execution), Ayush (review) | IN_PROGRESS | `main` at `6bd491f` | Private run; aggregate results only | PR #14 | Palak reports the run started. No accuracy or completion claim pending review. |
+| Y-03H | Conduct five real usability sessions | Ayush | BLOCKED | `codex/validation-kit` | Private anonymous observations; aggregate documentation only | PR #14 | Needs five consenting participants. |
+| A-05 | Verify a clean install on a second machine | Ayush | BLOCKED | `codex/validation-kit` | Installation and smoke-test evidence | PR #14 | Needs a second machine; GitHub runner verification is separate evidence. |
+| A-06 | Guided sessions, install checks and aggregate review | Ayush | IN_PROGRESS | `codex/validation-kit` | Scripts, evaluation helpers, tests and documentation | After PR #14 | No changes to Palak's running benchmark. |
+| P-05 | Independent generalisation check | Team | BLOCKED | Unassigned | Separate approved evaluation set | After PR #14 | Needs a permitted dataset or family with documented exclusion from training. |
 
 ## Completed and merged work
 
 | Work | Assigned domain | Implemented / committed by | State | Evidence |
 | --- | --- | --- | --- | --- |
 | Project roadmap and team plan | Shared | Ayush | MERGED | Commit `c85722c` |
+| Frozen benchmark tooling, corrected video grouping, automated install checks | Shared | Palak and Ayush with Codex assistance | MERGED | PR #14, merge `6bd491f`; these checks do not establish accuracy |
 | Platform backend foundation | Ayush | Ayush | MERGED | PR #1, commit `49b0b5f` |
 | A-04 origin evidence, video coverage, UI and reliability | Ayush | Ayush with Codex assistance | MERGED | PR #13, merge `20e2580`; GitHub CI passed |
 | Shared workboard and collision rules | Shared | Ayush | MERGED | Commits `81aa4d0` and `0f34555` |

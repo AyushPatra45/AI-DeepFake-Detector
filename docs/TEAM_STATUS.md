@@ -1,15 +1,15 @@
 # Team Implementation Status
 
-Status date: 24 September 2026
+Status reference: merged revision `6bd491f` and subsequent validation preparation
 
 ## Current completion pass
 
 Origin signals, honest score presentation, source hash verification, bounded watermark
-memory, serialized model diagnostics and a free-port local launcher are implemented on
-`codex/forensics-completion-fixes` by Ayush with Codex assistance. See
-[Completion handoff](COMPLETION_HANDOFF.md). These changes are not yet recorded as merged.
-Palak has claimed P-03 after official access and protocol approval; the absence of
-published metrics, rather than access approval, is the remaining evaluation gap.
+memory, serialized model diagnostics and a free-port local launcher were merged in
+PR #13. PR #14 added the frozen benchmark tools and automated install checks.
+Palak reports starting P-03 on her authorized computer. Ayush will review the
+aggregate results, run the five-person study and check a second laptop.
+See [Validation guide](VALIDATION.md). No live run status or accuracy is inferred.
 
 ## Authorship note
 
@@ -45,7 +45,8 @@ claiming them as completed individual contributions.
 ## Palak: required next work
 
 1. Read and explain `backend/app/deepfake/` and the reference architecture.
-2. Reproduce baseline metrics on an approved, identity-disjoint dataset subset.
+2. Evaluate the fixed official 70 pairs without re-splitting. Sequence IDs are not
+   verified person identities.
 3. Evaluate at least one manipulation family or dataset excluded from training.
 4. Measure JPEG, resize, blur, and noise robustness using fixed test manifests.
 5. Compare mean, top-k, and softmax-weighted video aggregation.
@@ -77,14 +78,14 @@ cleanup, configurable media limits, reproducible demonstration corpus, and repos
 CI are merged.
 
 1. Add a background worker only if concurrent long-video jobs become a requirement.
-2. Integrate Palak's evaluation outputs and Ayana's user-study results when supplied.
+2. Review Palak's aggregate reports and record verified study and second-laptop outcomes.
 
 ## Verified evidence
 
 - Published checkpoint SHA-256:
   `c5c2002b5ef6c7ee0c542d7d203e16386dc641b685859d8a58ac883b52c8e4c9`.
 - Checkpoint calibration loaded: threshold `0.01`, temperature `1.4788347482681274`.
-- Automated suite: 83 tests passing after Y-03 engineering completion.
+- PR #14: 122 Python and seven frontend tests passed. These are software checks.
 - Y-01 controlled evaluation: 5/5 supported payloads extracted exactly, 0/6 supported-
   payload false positives on clean controls, and 0/5 unsupported layouts falsely
   reported as supported; these figures are not real-world generalisation claims.

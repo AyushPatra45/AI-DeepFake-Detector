@@ -84,6 +84,10 @@ participants.
 
 ## Five-person usability study
 
+Use the [guided session command](VALIDATION.md) for normal collection. It creates
+the private record automatically when the first session is saved. The manual
+JSON commands below are alternatives; do not initialize over an existing record.
+
 Participants will be identified only as P1 through P5.
 
 Each participant will be asked to:
